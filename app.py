@@ -15,7 +15,6 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import json
-import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -29,6 +28,7 @@ from src.monitor_drift import (
     generate_sample_inferences,
 )
 from src.feature_engineering import engineer_features, SELECTED_FEATURES
+from src.model_loader import load_or_train_champion_model
 
 MODEL_PATH = PROJECT_ROOT / "models" / "model.pkl"
 SELECTION_PATH = PROJECT_ROOT / "reports" / "model_selection.json"
@@ -63,27 +63,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Loading champion model...")
 def load_champion_model():
-    if not MODEL_PATH.exists():
-        # Streamlit Cloud auto-train fallback if model artifact not in git
-        raw_path = PROJECT_ROOT / "data" / "raw" / "phone_addiction_dataset.csv"
-        if raw_path.exists():
-            from sklearn.ensemble import GradientBoostingRegressor
-            df_raw = pd.read_csv(raw_path)
-            df_raw.columns = [c.lower() for c in df_raw.columns]
-            df_eng = engineer_features(df_raw)
-            X_tr = df_eng[SELECTED_FEATURES]
-            y_tr = df_raw["addiction_level"]
-            fallback_model = GradientBoostingRegressor(
-                n_estimators=100, max_depth=5, random_state=42
-            )
-            fallback_model.fit(X_tr, y_tr)
-            MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-            joblib.dump(fallback_model, MODEL_PATH)
-            return fallback_model
-        return None
-    return joblib.load(MODEL_PATH)
+    return load_or_train_champion_model(PROJECT_ROOT, MODEL_PATH)
 
 
 @st.cache_data

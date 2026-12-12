@@ -4,6 +4,7 @@ from .data_ingestion import data_ingestion
 from .data_validation import DataValidation
 from .data_preprocessing import DataPreprocessor
 from .feature_engineering import engineer_features, SELECTED_FEATURES
+from .model_loader import load_or_train_champion_model, train_champion_model
 from .model_training import ModelTrainer
 from .model_evaluation import ModelEvaluator
 from .monitor_drift import (
@@ -24,6 +25,8 @@ __all__ = [
     "DataPreprocessor",
     "engineer_features",
     "SELECTED_FEATURES",
+    "load_or_train_champion_model",
+    "train_champion_model",
     "ModelTrainer",
     "ModelEvaluator",
     "FEATURE_COLUMNS",

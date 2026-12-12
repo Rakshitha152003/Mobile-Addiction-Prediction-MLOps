@@ -87,3 +87,34 @@ def test_prediction_determinism(model):
     pred_1 = model.predict(X_input)[0]
     pred_2 = model.predict(X_input)[0]
     assert np.isclose(pred_1, pred_2, atol=1e-6)
+
+
+def test_model_loader_rebuilds_on_unpickle_type_error(tmp_path, monkeypatch):
+    """Ensure cross-version unpickle TypeError triggers automatic champion rebuild."""
+    from src.model_loader import load_or_train_champion_model
+
+    bad_model_path = tmp_path / "model.pkl"
+    bad_model_path.write_bytes(b"incompatible-pickle")
+
+    def fake_joblib_load(_path):
+        raise TypeError("incompatible sklearn.tree._tree.Tree.__cinit__ signature")
+
+    monkeypatch.setattr("src.model_loader.joblib.load", fake_joblib_load)
+
+    rebuilt = load_or_train_champion_model(Path("."), bad_model_path)
+    assert rebuilt is not None
+    assert hasattr(rebuilt, "predict")
+    assert rebuilt.n_features_in_ == len(SELECTED_FEATURES)
+    assert bad_model_path.exists()
+
+
+def test_model_loader_trains_when_artifact_missing(tmp_path):
+    """Ensure missing model artifact triggers champion training."""
+    from src.model_loader import load_or_train_champion_model
+
+    missing_path = tmp_path / "missing_model.pkl"
+    trained = load_or_train_champion_model(Path("."), missing_path)
+    assert trained is not None
+    assert hasattr(trained, "predict")
+    assert trained.n_features_in_ == len(SELECTED_FEATURES)
+    assert missing_path.exists()
